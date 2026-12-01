@@ -82,21 +82,21 @@ window.SECCIONES = {"features":[{"geometry":{"type":"Polygon","coordinates":[[[-
 <script>
 // Copia local de la hoja "COMPARATIVA 19-23". Solo se usa si Supabase no está configurado o no responde.
 window.DATOS_RESPALDO = [
-  {distrito:1, seccion:1, mesa:"U", compromis:128, psoe:128, vox:43, eupv:21, pp:148},
-  {distrito:1, seccion:3, mesa:"U", compromis:109, psoe:141, vox:24, eupv:15, pp:65},
-  {distrito:1, seccion:4, mesa:"A", compromis:106, psoe:99,  vox:22, eupv:11, pp:127},
-  {distrito:1, seccion:4, mesa:"B", compromis:64,  psoe:91,  vox:17, eupv:10, pp:118},
-  {distrito:1, seccion:5, mesa:"A", compromis:129, psoe:164, vox:28, eupv:22, pp:152},
-  {distrito:1, seccion:5, mesa:"B", compromis:144, psoe:145, vox:45, eupv:17, pp:181},
-  {distrito:1, seccion:6, mesa:"A", compromis:101, psoe:125, vox:30, eupv:23, pp:94},
-  {distrito:1, seccion:6, mesa:"B", compromis:88,  psoe:94,  vox:30, eupv:21, pp:92},
-  {distrito:1, seccion:7, mesa:"U", compromis:131, psoe:151, vox:33, eupv:14, pp:162},
-  {distrito:1, seccion:8, mesa:"A", compromis:98,  psoe:80,  vox:19, eupv:20, pp:107},
-  {distrito:1, seccion:8, mesa:"B", compromis:86,  psoe:91,  vox:19, eupv:17, pp:98},
-  {distrito:1, seccion:9, mesa:"A", compromis:94,  psoe:77,  vox:15, eupv:9,  pp:128},
-  {distrito:1, seccion:9, mesa:"B", compromis:116, psoe:90,  vox:9,  eupv:16, pp:129},
-  {distrito:2, seccion:1, mesa:"A", compromis:89,  psoe:118, vox:44, eupv:21, pp:239},
-  {distrito:2, seccion:1, mesa:"B", compromis:100, psoe:108, vox:44, eupv:18, pp:193}
+  {distrito:1, seccion:1, mesa:"U", nulos:9,  blancos:2,    compromis:128, psoe:128, vox:43, eupv:21, pp:148},
+  {distrito:1, seccion:3, mesa:"U", nulos:7,  blancos:3,    compromis:109, psoe:141, vox:24, eupv:15, pp:65},
+  {distrito:1, seccion:4, mesa:"A", nulos:4,  blancos:2,    compromis:106, psoe:99,  vox:22, eupv:11, pp:127},
+  {distrito:1, seccion:4, mesa:"B", nulos:11, blancos:null, compromis:64,  psoe:91,  vox:17, eupv:10, pp:118},
+  {distrito:1, seccion:5, mesa:"A", nulos:11, blancos:5,    compromis:129, psoe:164, vox:28, eupv:22, pp:152},
+  {distrito:1, seccion:5, mesa:"B", nulos:5,  blancos:3,    compromis:144, psoe:145, vox:45, eupv:17, pp:181},
+  {distrito:1, seccion:6, mesa:"A", nulos:12, blancos:1,    compromis:101, psoe:125, vox:30, eupv:23, pp:94},
+  {distrito:1, seccion:6, mesa:"B", nulos:17, blancos:3,    compromis:88,  psoe:94,  vox:30, eupv:21, pp:92},
+  {distrito:1, seccion:7, mesa:"U", nulos:12, blancos:6,    compromis:131, psoe:151, vox:33, eupv:14, pp:162},
+  {distrito:1, seccion:8, mesa:"A", nulos:4,  blancos:6,    compromis:98,  psoe:80,  vox:19, eupv:20, pp:107},
+  {distrito:1, seccion:8, mesa:"B", nulos:6,  blancos:2,    compromis:86,  psoe:91,  vox:19, eupv:17, pp:98},
+  {distrito:1, seccion:9, mesa:"A", nulos:10, blancos:4,    compromis:94,  psoe:77,  vox:15, eupv:9,  pp:128},
+  {distrito:1, seccion:9, mesa:"B", nulos:8,  blancos:8,    compromis:116, psoe:90,  vox:9,  eupv:16, pp:129},
+  {distrito:2, seccion:1, mesa:"A", nulos:9,  blancos:9,    compromis:89,  psoe:118, vox:44, eupv:21, pp:239},
+  {distrito:2, seccion:1, mesa:"B", nulos:4,  blancos:10,   compromis:100, psoe:108, vox:44, eupv:18, pp:193}
 ];
 
 </script>
@@ -109,6 +109,12 @@ const PARTIDOS = [
   { col:"eupv",      nombre:"EUPV",      color:"#8E1B3A" },
   { col:"pp",        nombre:"PP",        color:"#1D84CE" }
 ];
+// Columnas F y H: se muestran en el modal junto a los partidos, pero no cuentan para "partido más votado"
+const OTROS = [
+  { col:"nulos",   nombre:"Nulos",   color:"#6b7078" },
+  { col:"blancos", nombre:"Blancos", color:"#c4c8cd" }
+];
+const COLUMNAS = [...PARTIDOS, ...OTROS];
 const fmt = new Intl.NumberFormat("es-ES");
 const pct = new Intl.NumberFormat("es-ES", { style:"percent", minimumFractionDigits:1, maximumFractionDigits:1 });
 
@@ -142,15 +148,15 @@ function agrupar(filas) {
   const g = {};
   for (const f of filas) {
     const k = `${String(f.distrito).padStart(2,"0")}-${String(f.seccion).padStart(3,"0")}`;
-    g[k] ??= { distrito:+f.distrito, seccion:+f.seccion, mesas:[], votos:Object.fromEntries(PARTIDOS.map(p=>[p.col,0])) };
+    g[k] ??= { distrito:+f.distrito, seccion:+f.seccion, mesas:[], votos:Object.fromEntries(COLUMNAS.map(p=>[p.col,0])) };
     g[k].mesas.push(f.mesa);
-    for (const p of PARTIDOS) g[k].votos[p.col] += Number(f[p.col]) || 0;
+    for (const p of COLUMNAS) g[k].votos[p.col] += Number(f[p.col]) || 0;
   }
   return g;
 }
 
-function ordenados(sec) {
-  return PARTIDOS.map(p => ({ ...p, votos: sec.votos[p.col] })).sort((a,b) => b.votos - a.votos);
+function ordenados(sec, lista = PARTIDOS) {
+  return lista.map(p => ({ ...p, votos: sec.votos[p.col] })).sort((a,b) => b.votos - a.votos);
 }
 
 const map = L.map("map", { zoomControl:true, minZoom:11 });
@@ -164,7 +170,7 @@ const cuerpo = document.getElementById("modal-cuerpo");
 let fijado = null;
 
 function pintarModal(sec) {
-  const lista = ordenados(sec);
+  const lista = ordenados(sec, COLUMNAS);
   const total = lista.reduce((s,p)=>s+p.votos,0);
   const max = lista[0].votos || 1;
   const nombre = sec.distrito === 2 ? "Distrito 2 · Sección única (disseminats)" : `Distrito ${sec.distrito} · Sección ${sec.seccion}`;
@@ -182,7 +188,7 @@ function pintarModal(sec) {
         </tr>`).join("")}
       </tbody>
     </table>
-    <div class="pie">% sobre la suma de estos 5 partidos (${fmt.format(total)} votos).</div>`;
+    <div class="pie">% sobre el total de votos emitidos: partidos + nulos + blancos (${fmt.format(total)} votos).</div>`;
   modal.classList.add("visible");
 }
 
